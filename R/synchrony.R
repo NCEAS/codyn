@@ -106,7 +106,8 @@ synch_onerep <- function(df, time.var, species.var, abundance.var,
     metric = match.arg(metric) # for partial argument matching
 
     #remove any species that were never present.
-    df <- subset(df, abundance.var > 0)
+    sp_present <- tapply(df[[abundance.var]] > 0, df[[species.var]], any, na.rm = TRUE)
+    df <- df[as.character(df[[species.var]]) %in% names(sp_present)[which(sp_present)], ]
     
     #fill in 0s
     spplist <- unique(df[species.var])

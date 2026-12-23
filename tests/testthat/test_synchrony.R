@@ -113,3 +113,60 @@ test_that("synchrony loads and returns correct result", {
     expect_equal(myresults7gross, myresults_reordergross)
 
 })
+
+test_that("synchrony removes never-present species while preserving zero-abundance years", {
+
+    # Species C is never present (0 in all years); Gross should omit it without a non-varying warning
+    df_zero_spp <- data.frame(
+        year = rep(1:3, 3),
+        species = rep(c("A", "B", "C"), each = 3),
+        abundance = c(1, 2, 3, 3, 2, 1, 0, 0, 0)
+    )
+    expect_silent(
+        res_gross <- synchrony(df_zero_spp, time.var = "year", species.var = "species",
+                               abundance.var = "abundance", metric = "Gross")
+    )
+    expect_equal(res_gross, -1)
+    expect_equal(
+        synchrony(df_zero_spp, time.var = "year", species.var = "species",
+                  abundance.var = "abundance", metric = "Loreau"),
+        0
+    )
+
+    # Year 2 has 0 abundance for all present species and must be retained
+    df_zero_year <- data.frame(
+        year = rep(1:3, 3),
+        species = rep(c("A", "B", "C"), each = 3),
+        abundance = c(10, 0, 5, 5, 0, 10, 0, 0, 0)
+    )
+    df_expected <- df_zero_year[df_zero_year$species != "C", ]
+    expect_equal(
+        synchrony(df_zero_year, time.var = "year", species.var = "species",
+                  abundance.var = "abundance", metric = "Loreau"),
+        synchrony(df_expected, time.var = "year", species.var = "species",
+                  abundance.var = "abundance", metric = "Loreau")
+    )
+    expect_silent(
+        res_zero_year_gross <- synchrony(df_zero_year, time.var = "year", species.var = "species",
+                                         abundance.var = "abundance", metric = "Gross")
+    )
+    expect_equal(
+        res_zero_year_gross,
+        synchrony(df_expected, time.var = "year", species.var = "species",
+                  abundance.var = "abundance", metric = "Gross")
+    )
+
+    # A column literally named "abundance.var" must not interfere with abundance.var lookup
+    df_named_col <- data.frame(
+        year = rep(1:3, 2),
+        species = rep(c("A", "B"), each = 3),
+        abund = c(1, 2, 3, 3, 2, 1),
+        abundance.var = rep(0, 6)
+    )
+    expect_equal(
+        synchrony(df_named_col, time.var = "year", species.var = "species",
+                  abundance.var = "abund", metric = "Loreau"),
+        0
+    )
+
+})
